@@ -2,7 +2,7 @@
     'use strict';
     const $ = (s, root = document) => root.querySelector(s);
     const $$ = (s, root = document) => [...root.querySelectorAll(s)];
-    const state = { client: null, realClient: null, user: null, profile: null, pendingSignup: false, isDemo: false, page: document.body.dataset.page || 'dashboard', jobs: [], applications: [], profiles: [], applicants: [], currentRows: [], pageCache: {}, theme: 'system' };
+    const state = { client: null, user: null, profile: null, pendingSignup: false, page: document.body.dataset.page || 'dashboard', jobs: [], applications: [], profiles: [], applicants: [], currentRows: [], pageCache: {}, theme: 'system' };
     let profileLoad = null;
     let activeAppViewKey = null;
     let tutorialActive = false;
@@ -34,27 +34,26 @@
         if (/row-level security|permission denied|not allowed/i.test(m))
             return 'You do not have permission to do that. If you believe this is an error, contact the system administrator.';
         if (/network|fetch/i.test(m))
-            return 'Cannot reach Supabase. Check your internet connection and project configuration. You can still test the interface using Open interactive demo.';
+            return 'Cannot reach Supabase. Check your internet connection and project configuration.';
         if (/duplicate key|already exists/i.test(m))
             return 'This record already exists.';
         return m.slice(0, 240);
     };
-    // The page, demo, and record-action modules load before this controller.
     function toast(msg, kind = 'info') { const t = $('#toast'); t.textContent = msg; t.dataset.kind = kind; t.classList.add('show'); clearTimeout(toast.timer); toast.timer = setTimeout(() => t.classList.remove('show'), 3800); }
     function message(el, msg, isError = false) { el.textContent = msg; el.classList.toggle('error', isError); }
     function authFetch(input, init = {}) { const controller = new AbortController(), upstream = init.signal; let timedOut = false; const abort = () => controller.abort(upstream?.reason); if (upstream?.aborted)
         abort();
     else
-        upstream?.addEventListener('abort', abort, { once: true }); const timer = setTimeout(() => { timedOut = true; controller.abort(); }, 12000); return fetch(input, { ...init, signal: controller.signal }).catch(error => { if (timedOut) {
+        upstream?.addEventListener('abort', abort, { once: true }); const timer = setTimeout(() => { timedOut = true; controller.abort(); }, 12000); return fetch(input, { ...init, signal: controller.signal }).then(response => { if (response.headers.get('X-RMS-Offline-Cache') === 'true') window.dispatchEvent(new Event('rms:offline-data')); return response; }).catch(error => { if (timedOut) {
         const timeout = new Error('Supabase Auth request timed out.');
         timeout.name = 'TimeoutError';
         throw timeout;
     } throw error; }).finally(() => { clearTimeout(timer); upstream?.removeEventListener('abort', abort); }); }
     function configured() { return window.RMS_CONFIG && /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(window.RMS_CONFIG.SUPABASE_URL) && window.RMS_CONFIG.SUPABASE_ANON_KEY && !window.RMS_CONFIG.SUPABASE_ANON_KEY.includes('YOUR_'); }
-    function showAuth(mode = 'login', msg = '') { if (tutorialActive) closeTutorial(false); state.pageCache = {}; activeAppViewKey = null; $('#startupScreen').classList.add('hidden'); $('#authScreen').classList.remove('hidden'); $('#appShell').classList.add('hidden'); $('#demoTools').classList.add('hidden'); $('#demoTools').hidden = true; $('#demoBanner').classList.add('hidden'); $('#demoBanner').hidden = true; $('#loginForm').classList.toggle('hidden', mode !== 'login'); $('#registerForm').classList.toggle('hidden', mode !== 'register'); $('#resetForm').classList.toggle('hidden', mode !== 'reset'); $('#updatePasswordForm').classList.toggle('hidden', mode !== 'update'); $('#authTitle').textContent = mode === 'register' ? 'Create account' : mode === 'reset' ? 'Reset password' : mode === 'update' ? 'Choose a new password' : 'Sign in'; $('#authSubtitle').textContent = mode === 'register' ? 'Create an applicant account to apply for open positions.' : mode === 'reset' ? 'We will email you a secure password reset link.' : mode === 'update' ? 'Choose a new password for your account.' : 'Sign in to continue to your workspace.'; $('#backToLogin').classList.toggle('hidden', mode === 'login'); $$('[data-auth-mode="register"],[data-auth-mode="reset"]').forEach(b => b.classList.toggle('hidden', mode !== 'login')); message($('#authMessage'), msg); }
+    function showAuth(mode = 'login', msg = '') { if (tutorialActive) closeTutorial(false); state.pageCache = {}; activeAppViewKey = null; $('#startupScreen').classList.add('hidden'); $('#authScreen').classList.remove('hidden'); $('#appShell').classList.add('hidden'); $('#loginForm').classList.toggle('hidden', mode !== 'login'); $('#registerForm').classList.toggle('hidden', mode !== 'register'); $('#resetForm').classList.toggle('hidden', mode !== 'reset'); $('#updatePasswordForm').classList.toggle('hidden', mode !== 'update'); $('#authTitle').textContent = mode === 'register' ? 'Create account' : mode === 'reset' ? 'Reset password' : mode === 'update' ? 'Choose a new password' : 'Sign in'; $('#authSubtitle').textContent = mode === 'register' ? 'Create an applicant account to apply for open positions.' : mode === 'reset' ? 'We will email you a secure password reset link.' : mode === 'update' ? 'Choose a new password for your account.' : 'Sign in to continue to your workspace.'; $('#backToLogin').classList.toggle('hidden', mode === 'login'); $$('[data-auth-mode="register"],[data-auth-mode="reset"]').forEach(b => b.classList.toggle('hidden', mode !== 'login')); message($('#authMessage'), msg); }
     function nav() { const list = (access[state.profile.role] || []); $('#navigation').innerHTML = list.map(key => `<a class="nav-button ${state.page === key ? 'active' : ''}" href="#${esc(key)}" data-page="${esc(key)}">${esc(titles[key] || key)}</a>`).join(''); }
-    function showApp() { const viewKey = `${state.user?.id || 'demo'}:${state.profile?.role || ''}:${state.page}`; const shouldRender = activeAppViewKey !== viewKey; $('#startupScreen').classList.add('hidden'); $('#authScreen').classList.add('hidden'); $('#appShell').classList.remove('hidden'); $('#demoTools').classList.toggle('hidden', !state.isDemo); $('#demoTools').hidden = !state.isDemo; $('#demoBanner').classList.toggle('hidden', !state.isDemo); $('#demoBanner').hidden = !state.isDemo; if (state.isDemo) $('#demoRoleSelect').value = state.profile.role; $('#sidebarName').textContent = state.profile.full_name || state.user.email; $('#sidebarRole').textContent = state.profile.role; $('#userChip').textContent = state.profile.role; nav(); if (shouldRender) renderPage(); }
-    function tutorialStorageKey() { const identity = state.isDemo ? `demo-${state.profile?.role || 'user'}` : state.user?.id; return identity ? `rms-tutorial-seen-v1:${identity}` : ''; }
+    function showApp() { const viewKey = `${state.user?.id || ''}:${state.profile?.role || ''}:${state.page}`; const shouldRender = activeAppViewKey !== viewKey; $('#startupScreen').classList.add('hidden'); $('#authScreen').classList.add('hidden'); $('#appShell').classList.remove('hidden'); $('#sidebarName').textContent = state.profile.full_name || state.user.email; $('#sidebarRole').textContent = state.profile.role; $('#userChip').textContent = state.profile.role; nav(); if (shouldRender) renderPage(); updateConnectionBanner(); }
+    function tutorialStorageKey() { const identity = state.user?.id; return identity ? `rms-tutorial-seen-v1:${identity}` : ''; }
     function tutorialPlan() {
         const role = state.profile?.role || 'Applicant';
         const firstPage = role === 'Applicant' || role === 'Recruiter' ? 'jobs' : role === 'Interviewer' ? 'interviews' : role === 'Management' ? 'reports' : role === 'Administrator' ? 'users' : 'applications';
@@ -89,7 +88,7 @@
         if (markSeen) {
             const key = tutorialStorageKey();
             if (key) tutorialSeenInSession.add(key);
-            if (key) try { localStorage.setItem(key, '1'); } catch { /* Storage may be disabled. */ }
+            if (key) try { localStorage.setItem(key, '1'); } catch {}
         }
         tutorialActive = false;
         tutorialTarget?.classList.remove('tutorial-focus');
@@ -129,7 +128,7 @@
         const key = tutorialStorageKey();
         if (!key) return;
         if (tutorialSeenInSession.has(key)) return;
-        try { if (localStorage.getItem(key)) return; } catch { /* Continue without a saved first-visit flag. */ }
+        try { if (localStorage.getItem(key)) return; } catch {}
         tutorialSteps = tutorialPlan();
         tutorialIndex = 0;
         tutorialActive = true;
@@ -150,7 +149,7 @@
         throw new Error('Your Supabase sign-in succeeded, but no matching public.users or public.applicants account row exists. An administrator must link this account before it can use the applicant workspace.'); if (String(data.status || '').toLowerCase() !== 'active')
         throw new Error('This account is inactive. Contact the system administrator.'); if (!roles.includes(data.role))
         throw new Error(`Unrecognized account role: ${data.role}. Contact the system administrator.`); return data; }
-    async function establishSession(session) { if (state.isDemo || !session?.user)
+    async function establishSession(session) { if (!session?.user)
         return; const userId = session.user.id; try {
         message($('#authMessage'), 'Signed in. Loading your account…');
         state.user = session.user;
@@ -188,17 +187,14 @@
         saveMyProfile, renderApplications, renderScreening, renderInterviews,
         renderHiring, renderEmployees, convertEmployee, renderUsers,
         renderReports, renderManuals } = pageViews;
-    const demoTools = window.RMSDemoTools({ state, roles, access, localDate, showApp, toast });
-    const DEMO_SESSION_KEY = demoTools.sessionKey;
-    const { enterDemo, resetDemo } = demoTools;
     let pageRenderId = 0;
     async function renderPage() {
+        if (navigator.onLine && staleDataUsed) { staleDataUsed = false; updateConnectionBanner(); }
         nav();
         const root = $('#pageRoot');
         const renderId = ++pageRenderId;
         const requestedPage = state.page;
-        activeAppViewKey = `${state.user?.id || 'demo'}:${state.profile?.role || ''}:${requestedPage}`;
-        // Show the page structure while its live records load.
+        activeAppViewKey = `${state.user?.id || ''}:${state.profile?.role || ''}:${requestedPage}`;
         root.innerHTML = loadingSkeleton();
         root.setAttribute('aria-busy', 'true');
         try {
@@ -243,7 +239,6 @@
                 break;
             default: html = await renderDashboard();
         }
-        // Ignore a slower request if the user has already opened another section.
         if (renderId === pageRenderId && requestedPage === state.page) {
             root.innerHTML = html;
             state.pageCache[`${state.profile?.role || 'unknown'}:${requestedPage}`] = html;
@@ -392,7 +387,6 @@
         $('#sidebar').classList.remove('open');
         $('#mobileOverlay').classList.remove('show');
         $('#menuButton').setAttribute('aria-expanded', 'false');
-        // Clicking the section already open should not query and redraw it again.
         if (next === state.page) return;
         state.page = next;
         history.replaceState(null, '', `#${next}`);
@@ -457,7 +451,7 @@
         const rows = records.map(a => `<tr><td><strong>${esc([a.first_name, a.last_name].filter(Boolean).join(' ') || 'Applicant')}</strong><span class="subcell">${esc(a.applicant_no || 'No applicant number')}</span></td><td>${esc(a.email || '—')}<span class="subcell">${esc(a.contact_no || '')}</span></td><td>${esc(a.education || '—')}</td><td><span class="pill">${esc(a.status || 'Active')}</span></td><td><button class="action-link" data-action="edit-applicant" data-id="${esc(a.applicant_id)}">Edit profile</button></td></tr>`);
         $('#applicantTable').innerHTML = table('', ['APPLICANT', 'CONTACT', 'EDUCATION', 'STATUS', 'ACTION'], rows, 'No matching applicants', 'Check the spelling or search by name, number, or email.', '<button class="button secondary" data-action="clear-applicant-search">Clear search</button>');
     } if (e.target.id === 'jobSearch') filterJobList(); });
-    $('#loginForm').addEventListener('submit', async (e) => { e.preventDefault(); if (state.isDemo) { state.isDemo = false; state.client = state.realClient; state.user = null; state.profile = null; } const auth = state.client?.auth; if (typeof auth?.signInWithPassword !== 'function') { message($('#authMessage'), 'The sign-in service is unavailable. Reload the page and try again.', true); return; } const form = e.currentTarget, b = $('button[type="submit"]', form), originalButton = b.innerHTML; b.disabled = true; form.setAttribute('aria-busy', 'true'); b.textContent = 'Signing in…'; message($('#authMessage'), 'Signing in…'); let timer; try {
+    $('#loginForm').addEventListener('submit', async (e) => { e.preventDefault(); const auth = state.client?.auth; if (typeof auth?.signInWithPassword !== 'function') { message($('#authMessage'), 'The sign-in service is unavailable. Reload the page and try again.', true); return; } const form = e.currentTarget, b = $('button[type="submit"]', form), originalButton = b.innerHTML; b.disabled = true; form.setAttribute('aria-busy', 'true'); b.textContent = 'Signing in…'; message($('#authMessage'), 'Signing in…'); let timer; try {
         const result = await Promise.race([state.client.auth.signInWithPassword({ email: $('#loginEmail').value.trim(), password: $('#loginPassword').value }), new Promise((_, reject) => { timer = setTimeout(() => { const error = new Error('Supabase Auth request timed out.'); error.name = 'TimeoutError'; reject(error); }, 12000); })]);
         if (result.error)
             throw result.error;
@@ -512,7 +506,7 @@
     catch (err) {
         message($('#authMessage'), friendly(err), true);
     } });
-    $('#signOutButton').addEventListener('click', async () => { if (state.isDemo) { localStorage.removeItem(DEMO_SESSION_KEY); state.isDemo = false; state.client = state.realClient; state.user = null; state.profile = null; state.page = 'dashboard'; showAuth('login', 'You exited the interactive demo. Sign in with a configured account or reopen the demo.'); return; } const { error } = await state.client.auth.signOut(); if (error)
+    $('#signOutButton').addEventListener('click', async () => { const { error } = await state.client.auth.signOut(); if (error)
         toast(friendly(error));
     else {
         state.user = null;
@@ -522,9 +516,6 @@
     $('#menuButton').addEventListener('click', () => { const open = $('#sidebar').classList.toggle('open'); $('#mobileOverlay').classList.toggle('show', open); $('#menuButton').setAttribute('aria-expanded', String(open)); });
     $('#mobileOverlay').addEventListener('click', () => { $('#sidebar').classList.remove('open'); $('#mobileOverlay').classList.remove('show'); $('#menuButton').setAttribute('aria-expanded', 'false'); });
     $('#themeButton').addEventListener('click', () => { const root = document.documentElement; const current = root.dataset.theme; const next = current === 'light' ? 'dark' : current === 'dark' ? 'system' : 'light'; root.dataset.theme = next; localStorage.setItem('rms-theme', next); toast(`Theme: ${next}`); });
-    $('#demoModeButton').addEventListener('click', () => { try { enterDemo('Administrator'); } catch (error) { console.error('Interactive demo could not start:', error); state.isDemo = false; state.client = state.realClient; state.user = null; state.profile = null; showAuth('login', `Interactive demo could not start: ${friendly(error)}`); } });
-    $('#demoRoleSelect').addEventListener('change', (e) => enterDemo(e.target.value));
-    $('#resetDemoButton').addEventListener('click', resetDemo);
     $('#recordDialog').addEventListener('click', (e) => { if (e.target.closest('[data-dialog-close]')) {
         state.dialogSave = null;
         $('#recordDialog').close();
@@ -541,29 +532,35 @@
     finally {
         b.disabled = false;
     } });
+    let staleDataUsed = false;
     function updateConnectionBanner() {
         let banner = $('#connectionBanner');
-        if (!navigator.onLine) {
+        if (!navigator.onLine || staleDataUsed) {
             if (!banner) {
                 banner = document.createElement('div');
                 banner.id = 'connectionBanner';
                 banner.className = 'connection-banner';
                 banner.setAttribute('role', 'status');
-                banner.textContent = 'You are offline. You can review this page and use local filters; live updates and saves need a connection.';
                 const topbar = $('.topbar');
                 if (topbar) topbar.after(banner);
             }
+            banner.textContent = !navigator.onLine
+                ? 'You are offline. You can review saved records and use local filters; live updates and saves need a connection.'
+                : 'Showing previously saved records because the live data request failed.';
         } else if (banner) banner.remove();
     }
+    window.addEventListener('rms:offline-data', () => { staleDataUsed = true; updateConnectionBanner(); });
     window.addEventListener('offline', updateConnectionBanner);
     window.addEventListener('online', updateConnectionBanner);
     updateConnectionBanner();
+    async function registerOfflineWorker() { if (!('serviceWorker' in navigator) || !window.isSecureContext) return; try { await navigator.serviceWorker.register('./sw.js'); await navigator.serviceWorker.ready; } catch (error) { console.warn('RMS offline support could not start in this browser.', error); } }
+    function clearOfflineReads(userId) { if (!userId || !('serviceWorker' in navigator)) return; const send = worker => worker?.postMessage({ type: 'CLEAR_USER_READS', userId }); if (navigator.serviceWorker.controller) send(navigator.serviceWorker.controller); else navigator.serviceWorker.ready.then(registration => send(registration.active)).catch(() => {}); }
     async function boot() { const saved = localStorage.getItem('rms-theme'); if (['light', 'dark', 'system'].includes(saved))
         document.documentElement.dataset.theme = saved;
     else
         document.documentElement.dataset.theme = 'system';
-    // Older builds persisted demo mode and could hide the real sign-in screen on reload.
-    try { localStorage.removeItem(DEMO_SESSION_KEY); } catch { /* Login can still continue if storage is blocked. */ }
+    try { localStorage.removeItem('rms-functional-demo-session-v1'); localStorage.removeItem('rms-functional-demo-db-v2'); } catch {}
+    await registerOfflineWorker();
     if (!configured()) {
         showAuth('login', 'Setup required: edit js/config.js and add your Supabase project URL and publishable/anon key.');
         document.querySelectorAll('#authScreen input,#loginForm button,#registerForm button,#resetForm button,#updatePasswordForm button,.auth-links button').forEach(x => x.disabled = true);
@@ -571,15 +568,15 @@
     } if (!window.supabase?.createClient) {
         showAuth('login', 'Supabase client failed to load. Check your connection and reload.');
         return;
-    } state.client = window.supabase.createClient(window.RMS_CONFIG.SUPABASE_URL, window.RMS_CONFIG.SUPABASE_ANON_KEY, { auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: true }, global: { fetch: authFetch } }); state.realClient = state.client; const hash = location.hash.slice(1); if (new URLSearchParams(location.search).get('mode') === 'reset' || hash.includes('type=recovery')) {
+    } state.client = window.supabase.createClient(window.RMS_CONFIG.SUPABASE_URL, window.RMS_CONFIG.SUPABASE_ANON_KEY, { auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: true }, global: { fetch: authFetch } }); const hash = location.hash.slice(1); if (new URLSearchParams(location.search).get('mode') === 'reset' || hash.includes('type=recovery')) {
         showAuth('update', 'Enter a new password for your account.');
     }
     else if (access[state.profile?.role]?.includes(document.body.dataset.page || hash))
-        state.page = document.body.dataset.page || hash; state.client.auth.onAuthStateChange((event, session) => { if ((new URLSearchParams(location.search).get('mode') === 'reset' || location.hash.includes('type=recovery')) && (event === 'PASSWORD_RECOVERY' || event === 'SIGNED_IN')) {
+        state.page = document.body.dataset.page || hash; state.client.auth.onAuthStateChange((event, session) => { if (event === 'SIGNED_OUT') { clearOfflineReads(state.user?.id); state.user = null; state.profile = null; state.pageCache = {}; activeAppViewKey = null; } if ((new URLSearchParams(location.search).get('mode') === 'reset' || location.hash.includes('type=recovery')) && (event === 'PASSWORD_RECOVERY' || event === 'SIGNED_IN')) {
         showAuth('update', 'Enter a new password for your account.');
         return;
     } if (session?.user && !state.pendingSignup)
-        setTimeout(() => establishSession(session), 0); }); const { data, error } = await state.client.auth.getSession(); if (state.isDemo) return; if (error)
+        setTimeout(() => establishSession(session), 0); }); const { data, error } = await state.client.auth.getSession(); if (error)
         showAuth('login', friendly(error));
     else if (new URLSearchParams(location.search).get('mode') === 'reset' || location.hash.includes('type=recovery'))
         showAuth('update', 'Enter a new password for your account.');
@@ -587,5 +584,5 @@
         await establishSession(data.session);
     else
         showAuth('login'); }
-    boot().catch(e => { if (state.isDemo) return; console.error(e); showAuth('login', friendly(e)); });
+    boot().catch(e => { console.error(e); showAuth('login', friendly(e)); });
 })();

@@ -16,7 +16,7 @@ This map uses the supplied lab manual as the source of truth. “Implemented” 
 | 10 | Applicant screening | Implemented |
 | 11 | Screening evaluation | Automatic weighted total and result implemented (20+25+30+10+15); default pass score is 70 based on the lab examples and is configurable in `js/config.js` |
 | 12 | Screening history | Implemented |
-| 13 | Interview scheduling | Implemented; live interviewer-conflict checking still needs database/test verification |
+| 13 | Interview scheduling | App checks for another active interview for the same interviewer at the same date and time, prevents a second active interview for the same application, and lets Administrator self-assign when no active interviewer account exists; verify in staging |
 | 14 | Interview evaluation | Automatic total and result implemented using the lab's 20+30+20+15+15 rubric; default pass score is 70 and configurable in `js/config.js`; criterion breakdown is not stored separately |
 | 15 | Interview history | Interview records list implemented; multiple rounds supported by separate records only if existing schema permits |
 | 16 | Applicant selection | Hiring Manager can mark a candidate Selected only after qualified screening and a passed completed interview; the selection is stored in application status |
@@ -48,4 +48,4 @@ The project is a static release candidate, not a verified live production deploy
 
 ## Workflow order
 
-Use the Lab 37 sequence in `manuals/LAB-37-DEMONSTRATION.md` as the end-to-end acceptance path. Authentication and database setup are prerequisites even though their numbered labs appear later in the teaching sequence. The local demo can exercise the UI workflow, but its browser storage is not a database backup and cannot prove database restore or RLS behavior.
+Use the Lab 37 sequence in `manuals/LAB-37-DEMONSTRATION.md` as the end-to-end acceptance path. Authentication and database setup are prerequisites even though their numbered labs appear later in the teaching sequence. The website requires Supabase sign-in; use a staging database to exercise the workflow. Browser storage is not a database backup and cannot prove database restore or RLS behavior.

@@ -18,7 +18,7 @@
 
 ## Track an application
 - Open **My applications** to see your submitted applications and their current status.
-- Statuses may include Submitted, Under Review, Screening, Interview, Selected, Hired, Rejected, or Withdrawn.
+- The workflow uses these statuses: Submitted, Under Screening, Qualified, For Interview, Interviewed, Selected, Hired, Rejected, and Withdrawn. The status advances when the recruitment team records the matching screening, interview, or hiring action.
 - Contact the recruitment office using its official contact method if you believe a status is incorrect.
 
 ## Password and privacy

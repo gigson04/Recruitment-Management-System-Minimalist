@@ -1,9 +1,9 @@
 window.RMSPageViews = function (dependencies) {
     const { state, $, access, titles, esc, toast, renderPage, field, openDialog } = dependencies;
-    function pageHead(title, desc, action = '') { return `<div class="page-head"><div><p class="micro">RECRUITMENT MANAGEMENT SYSTEM</p><h1 class="page-title">${esc(title)}</h1><p class="page-description">${esc(desc)}</p></div>${action}</div>`; }
+    function pageHead(title, desc, action = '') { return `<div class="page-head"><div><h1 class="page-title">${esc(title)}</h1><p class="page-description">${esc(desc)}</p></div>${action}</div>`; }
     function empty(title, desc, nextStep = '') { return `<div class="empty"><strong>${esc(title)}</strong><p>${esc(desc)}</p>${nextStep ? `<div class="empty-next">${nextStep}</div>` : ''}</div>`; }
     function nextPageButton(page, label) { return (access[state.profile?.role] || []).includes(page) ? `<button class="button secondary" data-page="${page}">${esc(label)}</button>` : ''; }
-    function stat(label, value) { return `<div class="stat"><div class="stat-label">${esc(label)}</div><div class="stat-value">${value}</div><div class="muted">${state.isDemo ? 'Local demo count' : 'Live database count'}</div></div>`; }
+    function stat(label, value) { return `<div class="stat"><div class="stat-label">${esc(label)}</div><div class="stat-value">${value}</div><div class="muted">Database count</div></div>`; }
     const dataTables = { rms_job_postings: { table: 'job_postings', key: 'job_id' }, rms_applications: { table: 'applications', key: 'application_id' }, rms_screenings: { table: 'screenings', key: 'screening_id' }, rms_interviews: { table: 'interviews', key: 'interview_id' }, rms_hiring_decisions: { table: 'hiring', key: 'hiring_id' } };
     async function count(table, query) { const mapped = dataTables[table] || { table, key: 'id' }; let q = state.client.from(mapped.table).select(mapped.key, { count: 'exact', head: true }); if (query)
         q = query(q); const { count, error } = await q; if (error)

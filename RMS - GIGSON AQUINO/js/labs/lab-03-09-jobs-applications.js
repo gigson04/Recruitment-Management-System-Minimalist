@@ -91,10 +91,7 @@ window.RMSJobApplicationActions = function (dependencies) {
         if (['Hired', 'Rejected', 'Withdrawn'].includes(current)) {
             throw new Error('This application is closed and its status cannot be changed here.');
         }
-        // Recruitment stage statuses are set only by their corresponding action.
         const statuses = [...new Set([current, 'Rejected', 'Withdrawn'].filter(Boolean))];
-        // Preserve a legacy status as the selected value instead of silently
-        // replacing it with the first option when the dialog is opened.
         if (current && !statuses.includes(current)) statuses.push(current);
         openDialog('Update application status', field('status', 'Status', 'select', true, current, statuses), async (form) => {
             const nextStatus = String(new FormData(form).get('status') || '');

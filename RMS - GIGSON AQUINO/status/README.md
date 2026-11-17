@@ -17,10 +17,6 @@ For password reset links or other auth redirects, add `http://127.0.0.1:8000/ind
 
 This local server is available only on this computer. It does not publish the app to the internet or make the database public.
 
-## Interactive demo
-
-Select **Open interactive demo** on the sign-in screen to exercise the local fake-data workflow without connecting to Supabase. Demo changes are stored in this browser only and never reach the real database. See `RMS-DIAGNOSTIC-REPORT.md` for checked flows and items that still need live-backend verification.
-
 ## Modules in this release
 
 - Sign in, applicant account signup, password reset, password update, sign out

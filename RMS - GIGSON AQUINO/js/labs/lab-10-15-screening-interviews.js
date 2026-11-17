@@ -91,8 +91,21 @@ window.RMSEvaluationActions = function (dependencies) {
                 : await state.client.from('screenings').insert({ ...payload, screening_date: localDate(), screened_by: state.user.id });
             if (response.error) throw response.error;
             const nextStatus = payload.result === 'Qualified' ? 'Qualified' : payload.result === 'Not Qualified' ? 'Rejected' : 'Under Screening';
-            const { error: applicationError } = await state.client.from('applications').update({ status: nextStatus, updated_at: new Date().toISOString() }).eq('application_id', applicationId);
-            if (applicationError) console.warn('Screening saved, but application status was not synchronized:', applicationError.message);
+            const { data: application, error: statusReadError } = await state.client.from('applications').select('status').eq('application_id', applicationId).maybeSingle();
+            if (statusReadError) {
+                console.warn('Screening saved, but the application status could not be read:', statusReadError.message);
+            } else {
+                let stageError = null;
+                if (application?.status === 'Submitted') {
+                    const stage = await state.client.from('applications').update({ status: 'Under Screening', updated_at: new Date().toISOString() }).eq('application_id', applicationId);
+                    stageError = stage.error;
+                }
+                if (!stageError) {
+                    const update = await state.client.from('applications').update({ status: nextStatus, updated_at: new Date().toISOString() }).eq('application_id', applicationId);
+                    stageError = update.error;
+                }
+                if (stageError) console.warn('Screening saved, but application status was not synchronized:', stageError.message);
+            }
             toast(`Screening saved with a total score of ${totalScore} / 100.`, 'success');
             $('#recordDialog').close();
             await renderPage();
@@ -113,7 +126,16 @@ window.RMSEvaluationActions = function (dependencies) {
             const { data: people, error: peopleError } = await state.client.from('users').select('username').eq('role', 'Interviewer').eq('status', 'Active').order('username');
             if (peopleError) throw peopleError;
             const options = (people || []).map(p => ({ value: p.username, label: p.username }));
-            interviewerField = field('interviewer_id', 'Assign interviewer', 'select', true, currentInterviewer || options[0]?.value || '', options);
+            if (currentInterviewer && !options.some(option => option.value === currentInterviewer)) {
+                options.unshift({ value: currentInterviewer, label: currentInterviewer + ' (current assignment)' });
+            }
+            if (!options.length && state.profile.role === 'Administrator' && state.profile.full_name) {
+                options.push({ value: state.profile.full_name, label: state.profile.full_name + ' (you)' });
+            }
+            if (!options.length) {
+                throw new Error('No active interviewer is available. Ask an administrator to activate an Interviewer account, then try again.');
+            }
+            interviewerField = field('interviewer_id', 'Assign interviewer', 'select', true, currentInterviewer || options[0].value, options);
         }
 
         const scheduledDate = scheduled ? String(scheduled).slice(0, 10) : '';
@@ -175,11 +197,29 @@ window.RMSEvaluationActions = function (dependencies) {
                 throw new Error('This application already has a scheduled interview. Edit or cancel that interview first.');
             }
 
+            const interviewer = state.profile.role === 'Interviewer'
+                ? state.profile.full_name
+                : String(data.get('interviewer_id') || state.profile.full_name);
+            if (['Scheduled', 'Rescheduled'].includes(String(data.get('status')))) {
+                let interviewerConflictQuery = state.client.from('interviews')
+                    .select('interview_id')
+                    .eq('interviewer', interviewer)
+                    .eq('interview_date', interviewDate)
+                    .eq('interview_time', interviewTime)
+                    .in('status', ['Scheduled', 'Rescheduled']);
+                if (id) interviewerConflictQuery = interviewerConflictQuery.neq('interview_id', id);
+                const { data: interviewerConflicts, error: interviewerConflictError } = await interviewerConflictQuery.limit(1);
+                if (interviewerConflictError) throw interviewerConflictError;
+                if (interviewerConflicts?.length) {
+                    throw new Error('This interviewer already has an interview at that date and time. Choose another time or interviewer.');
+                }
+            }
+
             const payload = {
                 application_id: applicationId,
                 interview_date: interviewDate,
                 interview_time: interviewTime,
-                interviewer: state.profile.role === 'Interviewer' ? state.profile.full_name : (data.get('interviewer_id') || state.profile.full_name),
+                interviewer,
                 score: totalScore,
                 result: interviewResult === 'Pending' ? null : interviewResult,
                 status: data.get('status'),

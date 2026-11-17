@@ -11,7 +11,7 @@
 ## Recording a decision
 1. Open Hiring decisions → Record decision.
 2. Select an application already marked Selected.
-3. Choose Hired, Declined, Rejected, or On Hold.
+3. Choose Hired, Declined, Rejected, or On Hold. Declined and Rejected close the application as Rejected. On Hold keeps the application at Selected while recording the decision in Hiring.
 4. Enter salary offer and start date only when approved and necessary.
 5. Confirm the resulting application status with HR Staff. For a Hired decision, a passed completed interview is required. Follow organizational approval and notification procedures.
 

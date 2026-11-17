@@ -1,6 +1,8 @@
 # Lab 37: Required System Demonstration
 
-Use one job and one applicant record throughout the demonstration. For a local demo, use only the seeded fake data. For a database demonstration, use a staging project and test identities. Do not use real applicant data.
+Use one job and one applicant record throughout the demonstration. Use a staging project and test identities. Do not use real applicant data.
+
+For the required sequence, prepare one Administrator account and one Applicant account. The Applicant account is needed for step 4; other role accounts are optional for this walkthrough. If no Interviewer account is available, an Administrator can assign the interview to themself. Use separate role accounts when testing role-specific permissions.
 
 ## Required sequence
 

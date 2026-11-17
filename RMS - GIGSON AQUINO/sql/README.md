@@ -2,6 +2,8 @@
 
 The app uses the original RMS table family: `users`, `job_postings`, `applicants`, `applications`, `screenings`, `interviews`, `hiring`, and `employees`.
 
+The `applications` table links an applicant to a job posting; it should reference both records. Authentication passwords are managed by Supabase Auth and must not be stored in `public.users` or another application table. The public `users` row stores the account's application role and status, not its password.
+
 ## Existing RMS database
 
 1. Make a fresh Supabase backup before changing the schema.
@@ -20,10 +22,3 @@ If the Screening page reports `column screenings.criteria_scores does not exist`
 ## Do not run the alternate schema
 
 `alternate-standalone-schema.sql` creates a separate `rms_*` table family and is not used by `js/app.js`. Do not run it on the existing RMS database.
-
-## Interactive demo
-
-Use **Open interactive demo** on the sign-in screen to test the UI without Supabase. Demo records are stored in this browser's local storage only and do not affect your real database. The role selector in Demo Mode can switch between example roles; the reset button restores the sample data.
-
-
-The frontend workflow is smoke-tested only in the local demo. These SQL files have not been executed against your live database here; use a staging copy and review each policy before production.

@@ -19,6 +19,8 @@ Use a staging database and fake test identities. Do not use real applicant data 
 | UT-11 | Hire without a passed completed interview | Blocked | Pending live test |
 | UT-12 | Convert same hired application twice | Duplicate conversion blocked | Pending live test |
 | UT-13 | Set salary offer below zero | Blocked | Pending live test |
+| UT-14 | Schedule two active interviews for the same interviewer at the same date and time | Second schedule blocked; changing the interviewer or time allows it | Pending browser/staging test |
+| UT-15 | Administrator schedules with no active Interviewer account | Interviewer field offers the Administrator as the assignee | Pending browser/staging test |
 
 ## Integration tests
 
@@ -36,7 +38,7 @@ Use a staging database and fake test identities. Do not use real applicant data 
 
 For integration checks, verify the application status sequence after each successful action:
 
-`Submitted` -> `Qualified` or `Rejected` -> `For Interview` -> `Interviewed` or `Rejected` -> `Selected` -> `Hired` or `Rejected`.
+`Submitted` -> `Under Screening` -> `Qualified` or `Rejected` -> `For Interview` -> `Interviewed` or `Rejected` -> `Selected` -> `Hired` or `Rejected`.
 
 The UI must not permit an operator to set a later stage directly. Selection requires a Qualified screening plus a Passed, Completed interview; hiring requires a selected application; employee conversion requires a Hired decision. Mark these cases as passed only after exercising them in the demo and staging database.
 
@@ -73,7 +75,7 @@ Create separate accounts for Administrator, HR Staff, Recruiter, Interviewer, Hi
 
 ## Final demonstration sequence (manual Lab 37)
 
-Run the demonstration in this order, using one linked applicant and one job throughout. Use a staging database or the clearly labeled local demo with fake data. The applicant must have a separate Applicant login for step 4.
+Run the demonstration in this order, using one linked applicant and one job throughout. Use a staging database with test identities. The applicant must have a separate Applicant login for step 4.
 
 1. **Login** as authorized recruitment staff.
 2. **Create Job Posting** and confirm the job is Open with a future closing date.
@@ -90,7 +92,7 @@ Run the demonstration in this order, using one linked applicant and one job thro
 13. **Convert Applicant to Employee** and show the employee record linked to the hired application.
 14. **Generate Recruitment Reports** and show the updated pipeline and hiring totals.
 15. **Display Dashboard** and show the updated summary counts.
-16. **Backup Database** using the approved backup procedure; record the backup and restore verification result. A local demo uses browser storage and is not a database backup.
+16. **Backup Database** using the approved backup procedure; record the backup and restore verification result. Browser storage is not a database backup.
 17. **Logout** and confirm the signed-in workspace is closed.
 
 Record screenshots and actual results for the lab submission. Do not mark tests as passed before running them. Keep the order above; do not skip a gate when the earlier result is missing or failed.

@@ -7,7 +7,7 @@
 ## Implemented in this release
 
 - Responsive single-page workspace with mobile navigation and light/dark/system theme modes.
-- Interactive local demo with fake data, eight-role switching, and sample-data reset. Use Python's built-in server command in `status/START-HERE.md` to run it locally.
+- Supabase Auth sign-in and role-based workspaces. Use Python's built-in server command in `status/START-HERE.md` to run it locally.
 - Supabase Auth sign-in, applicant signup form, password reset, password update, sign-out, inactive-account check.
 - Role-aware navigation for Administrator, HR Officer/Staff, Recruiter, Interviewer, Hiring Manager, Management, and Applicant.
 - Job posting create/edit/close/reopen, applicant-facing job search/details, application submission/tracking and search/no-results states.
@@ -24,7 +24,7 @@
 - `node --check js/config.js` — pass.
 - HTML parse of `index.html` — pass.
 - Static scan for unsafe dynamic HTML interpolation — user/database strings in rendered table/form templates are escaped, subject to continued review.
-- Chromium local-demo regression test: 15 workflow/action checks passed; seven extra tests passed for demo reset, job/applicant search and empty states, job details, creating an interview, CSP-safe report bars, and interviewer evaluation permissions. All eight role workspaces and their available navigation pages rendered without unhandled JavaScript exceptions. The report bars use CSP-safe CSS classes rather than inline style attributes.
+- Historical Chromium workflow regression test (run against the removed local demo adapter): 15 workflow/action checks passed; seven extra tests passed for demo reset, job/applicant search and empty states, job details, creating an interview, CSP-safe report bars, and interviewer evaluation permissions. All eight role workspaces and their available navigation pages rendered without unhandled JavaScript exceptions. The report bars use CSP-safe CSS classes rather than inline style attributes.
 - HTML local-reference scan found no missing local pages, scripts, stylesheets, or manual PDFs.
 - SQL files reviewed as text; no live PostgreSQL execution was available.
 

@@ -4,6 +4,8 @@
 **Design:** bryl-minimal monochrome interface  
 **Date:** 18 October 2026
 
+**Release note (16 November 2026):** The local demo adapter described below has been removed from the presentation build. Its browser tests are historical and do not verify the live Supabase integration.
+
 ## Summary
 
 The UI and recruitment actions have been exercised in Chromium with the app disconnected from Supabase and using its clearly labeled local demo adapter. All eight role workspaces rendered without JavaScript exceptions in the smoke test. CRUD/workflow interactions were exercised using fake records. This does **not** prove the real Supabase database, authentication, or RLS will work unchanged; those need a real test account and a database environment.
