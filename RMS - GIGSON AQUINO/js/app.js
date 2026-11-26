@@ -469,7 +469,7 @@
     $('#registerForm').addEventListener('submit', async (e) => { e.preventDefault(); const name = $('#registerName').value.trim(), email = $('#registerEmail').value.trim(), password = $('#registerPassword').value; if (name.length < 2)
         return message($('#authMessage'), 'Please enter your full name.', true); if (password.length < 10)
         return message($('#authMessage'), 'Use a password with at least 10 characters.', true); const b = $('button[type="submit"]', e.currentTarget); b.disabled = true; state.pendingSignup = true; try {
-        const { data, error } = await state.client.auth.signUp({ email, password, options: { data: { account_type: 'Applicant', full_name: name, first_name: name.split(/\s+/)[0] || 'Applicant', last_name: name.split(/\s+/).slice(1).join(' ') || 'User' } } });
+        const { data, error } = await state.client.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname, data: { account_type: 'Applicant', full_name: name, first_name: name.split(/\s+/)[0] || 'Applicant', last_name: name.split(/\s+/).slice(1).join(' ') || 'User' } } });
         if (error)
             throw error;
         if (data.session)

@@ -15,7 +15,7 @@ If Windows says Python is not installed, install Python 3 and enable the install
 
 - Sign-in requires internet access, a configured Supabase project, a valid user account, and compatible database/RLS setup.
 
-The local server makes browser routing and Supabase authentication behave more reliably than opening `index.html` directly. If you use password-reset emails, add `http://127.0.0.1:8000/index.html` to Supabase's allowed redirect URLs.
+The local server makes browser routing and Supabase authentication behave more reliably than opening `index.html` directly. Signup confirmation links return to the same page where the account was created. Add `http://127.0.0.1:8000/index.html` to Supabase Dashboard → Authentication → URL Configuration → Redirect URLs when testing locally. Keep the local server running when you click the email link, and open the confirmation email in the same computer/browser environment. For a deployed site, add its exact HTTPS page URL to Redirect URLs and use that site when signing up.
 
 ## 3. Important files
 
