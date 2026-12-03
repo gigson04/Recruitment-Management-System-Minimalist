@@ -17,6 +17,10 @@
 - Dashboard/reports with live counts, CSV export, user management, role-specific PDF guides.
 - Additive SQL extension for `applicants.auth_user_id`, screening rubric fields, and `employees` table/RLS policies.
 - Security/deployment checklists and role-specific manuals.
+- Demo role workspaces use the same navigation rules as the intended live roles. Demo records remain fictional and in-memory.
+- Prepared `sql/role-access-alignment.sql` to replace permissive legacy RLS rules, scope interviewer evaluations, restrict direct record changes, validate hiring through RPCs, and expose aggregate-only Management reports.
+- Interview evaluations save all five rubric scores; interviewers cannot change assignment or scheduling details.
+- Updated role guides and documented a manual CLI backup/restore path for the Supabase Free plan.
 
 ## Static checks completed
 
@@ -34,11 +38,17 @@
 - Run `sql/existing-project-extension.sql` only after backing up the database, confirming the expected existing table/column names, and testing in staging.
 - Applicant self-registration is configured to create or link an applicant record through `sql/applicant-self-registration.sql` after that trigger is reviewed and installed. Verify the Auth-to-applicant link in staging before enabling real self-service registration.
 - Resume upload/storage is not implemented; the form stores a URL/reference only.
-- Critical workflow transitions should also be enforced server-side (constraints, triggers, or controlled RPCs), not only in the browser. Review and test the policies against direct API requests.
-- Configure Supabase redirect URLs, email confirmation, rate limits, HTTPS hosting headers, and backups; complete a restore drill.
+- The role-alignment migration and its database functions have not been executed against PostgreSQL. Back up first, confirm the actual live schema, review all policies it replaces, and test the migration plus direct API restrictions in staging.
+- Configure Supabase redirect URLs, email confirmation, rate limits, HTTPS hosting headers, and manual backups; complete a restore drill.
 - Do not use real applicant data until role-isolation, privacy, backup/recovery, and UAT checks pass.
 
 This is a static release candidate prepared against the supplied manual and the existing legacy-table approach. It is not a claim of live deployment or production security certification.
+
+## Current checks (3 December 2026)
+
+- `node --check` passed for `js/app.js`, `js/page-views.js`, `js/demo-client.js`, and both evaluation/hiring modules.
+- Node demo checks passed for role boundaries, Management aggregate results, and the candidate-selection-to-hiring path using fictional records.
+- Live Supabase login, migration execution, RLS/API restrictions, and a Free plan backup restore have not been verified.
 
 ## Follow-up work completed (29 October 2026)
 

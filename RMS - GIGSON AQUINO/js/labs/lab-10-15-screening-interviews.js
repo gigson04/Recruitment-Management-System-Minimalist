@@ -21,8 +21,8 @@ window.RMSEvaluationActions = function (dependencies) {
         return `<label>Result<input id="${id}" type="text" value="${esc(result)}" readonly aria-live="polite" title="Automatically calculated from the score"></label>`;
     }
 
-    function interviewRubricFields() {
-        return INTERVIEW_RUBRIC.map(criterion => `<label>${esc(criterion.name)} <span class="muted">(maximum ${criterion.max})</span><input type="number" name="interview_${criterion.key}" min="0" max="${criterion.max}" step="0.01" data-interview-score="${criterion.max}" inputmode="decimal" aria-label="${esc(criterion.name)} score, maximum ${criterion.max}"></label>`).join('');
+    function interviewRubricFields(savedScores = {}) {
+        return INTERVIEW_RUBRIC.map(criterion => `<label>${esc(criterion.name)} <span class="muted">(maximum ${criterion.max})</span><input type="number" name="interview_${criterion.key}" min="0" max="${criterion.max}" step="0.01" value="${esc(savedScores[criterion.key] ?? '')}" data-interview-score="${criterion.max}" inputmode="decimal" aria-label="${esc(criterion.name)} score, maximum ${criterion.max}"></label>`).join('');
     }
 
     function screeningRubricFields(criteriaScores = []) {
@@ -113,7 +113,7 @@ window.RMSEvaluationActions = function (dependencies) {
         $('#dialogFields').dataset.screeningForm = 'true';
     }
 
-    async function openInterview(id, appId, scheduled = '', score = '', result = 'Pending', status = 'Scheduled', remarks = '', currentInterviewer = '') {
+    async function openInterview(id, appId, scheduled = '', score = '', result = 'Pending', status = 'Scheduled', remarks = '', currentInterviewer = '', savedScores = {}) {
         const apps = await applicationContext();
         const choices = apps.map(a => ({
             value: a.id || a.application_id,
@@ -141,22 +141,22 @@ window.RMSEvaluationActions = function (dependencies) {
         const scheduledDate = scheduled ? String(scheduled).slice(0, 10) : '';
         const scheduledTime = scheduled ? String(scheduled).slice(11, 16) : '';
         const savedScore = score === '' || score == null ? null : Number(score);
-        const fields = (id ? '<div class="notice"><strong>After the interview</strong><p>Enter the evaluation and mark the interview Completed after the scheduled interview has been conducted.</p></div>' : '<div class="notice"><strong>Interview sequence</strong><p>Save this schedule first. Conduct the interview at the scheduled time, then edit this record to enter the evaluation and mark it Completed.</p></div>') +
-            field('application_id', 'Applicant / position', 'select', true, appId || choices[0].value, choices) +
-            interviewerField +
-            field('interview_date', 'Date', 'date', true, scheduledDate) +
-            field('interview_time', 'Time', 'time', true, scheduledTime) +
-            '<div class="interview-rubric"><div class="section-head"><h3>Interview evaluation</h3><span class="micro">100 POINTS TOTAL</span></div><div class="form-grid">' + interviewRubricFields() + '</div><div class="rubric-total" id="interviewTotal"><span>Calculated total</span><strong>' + (savedScore == null ? '— / 100' : esc(savedScore) + ' / 100') + '</strong></div><p class="muted">Enter all five criteria to grade the interview. The result is automatic at ' + INTERVIEW_PASS_SCORE + ' points or above. Leave the scores blank when only scheduling.</p></div>' +
+        const isInterviewer = state.profile.role === 'Interviewer';
+        const contextFields = isInterviewer
+            ? `<div class="notice"><strong>Assigned interview</strong><p>${esc(scheduledDate)} at ${esc(scheduledTime)} · Complete the evaluation. Contact the Recruiter if assignment or schedule changes are needed.</p></div>`
+            : (id ? '<div class="notice"><strong>After the interview</strong><p>Enter the evaluation and mark the interview Completed after the scheduled interview has been conducted.</p></div>' : '<div class="notice"><strong>Interview sequence</strong><p>Save this schedule first. Conduct the interview at the scheduled time, then edit this record to enter the evaluation and mark it Completed.</p></div>') + field('application_id', 'Applicant / position', 'select', true, appId || choices[0].value, choices) + interviewerField + field('interview_date', 'Date', 'date', true, scheduledDate) + field('interview_time', 'Time', 'time', true, scheduledTime);
+        const fields = contextFields +
+            '<div class="interview-rubric"><div class="section-head"><h3>Interview evaluation</h3><span class="micro">100 POINTS TOTAL</span></div><div class="form-grid">' + interviewRubricFields(savedScores) + '</div><div class="rubric-total" id="interviewTotal"><span>Calculated total</span><strong>' + (savedScore == null ? '— / 100' : esc(savedScore) + ' / 100') + '</strong></div><p class="muted">Enter all five criteria to grade the interview. The result is automatic at ' + INTERVIEW_PASS_SCORE + ' points or above. Leave the scores blank when only scheduling.</p></div>' +
             automaticResultField('interviewResult', automaticResult(savedScore, INTERVIEW_PASS_SCORE, 'Passed', 'Failed')) +
-            field('status', 'Status', 'select', true, status, ['Scheduled', 'Completed', 'Cancelled', 'Rescheduled']) +
+            field('status', 'Status', 'select', true, status, isInterviewer ? ['Scheduled', 'Completed'] : ['Scheduled', 'Completed', 'Cancelled', 'Rescheduled']) +
             field('remarks', 'Remarks', 'textarea', false, remarks);
 
         openDialog(id ? 'Edit interview' : 'Schedule interview', fields, async (form) => {
             const data = new FormData(form);
-            const interviewDate = String(data.get('interview_date') || '');
-            const interviewTime = String(data.get('interview_time') || '');
-            const applicationId = String(data.get('application_id') || '');
-            if (!/^\d{4}-\d{2}-\d{2}$/.test(interviewDate) || !/^\d{2}:\d{2}$/.test(interviewTime)) {
+            const interviewDate = isInterviewer ? scheduledDate : String(data.get('interview_date') || '');
+            const interviewTime = isInterviewer ? scheduledTime : String(data.get('interview_time') || '');
+            const applicationId = isInterviewer ? String(appId || '') : String(data.get('application_id') || '');
+            if (!isInterviewer && (!/^\d{4}-\d{2}-\d{2}$/.test(interviewDate) || !/^\d{2}:\d{2}$/.test(interviewTime))) {
                 throw new Error('Choose a valid interview date and time.');
             }
             if (['Scheduled', 'Rescheduled'].includes(String(data.get('status'))) && interviewDate < localDate()) {
@@ -186,15 +186,15 @@ window.RMSEvaluationActions = function (dependencies) {
                 throw new Error('Enter scores for all five interview criteria before marking the interview as completed.');
             }
             if (!id && data.get('status') !== 'Scheduled') throw new Error('Schedule the interview first. Conduct it at the scheduled time, then edit the record to evaluate it.');
-            const { data: screen, error: screenError } = await state.client.from('screenings').select('result,created_at').eq('application_id', applicationId).order('created_at', { ascending: false }).limit(1).maybeSingle();
-            if (screenError) throw screenError;
-            if (screen?.result !== 'Qualified') throw new Error('Only applicants who passed screening can be scheduled for an interview.');
-            let conflictQuery = state.client.from('interviews').select('interview_id').eq('application_id', applicationId).in('status', ['Scheduled', 'Rescheduled']);
-            if (id) conflictQuery = conflictQuery.neq('interview_id', id);
-            const { data: existing, error: existingError } = await conflictQuery.limit(1);
-            if (existingError) throw existingError;
-            if (existing?.length && ['Scheduled', 'Rescheduled'].includes(String(data.get('status')))) {
-                throw new Error('This application already has a scheduled interview. Edit or cancel that interview first.');
+            if (!isInterviewer) {
+                const { data: screen, error: screenError } = await state.client.from('screenings').select('result,created_at').eq('application_id', applicationId).order('created_at', { ascending: false }).limit(1).maybeSingle();
+                if (screenError) throw screenError;
+                if (screen?.result !== 'Qualified') throw new Error('Only applicants who passed screening can be scheduled for an interview.');
+                let conflictQuery = state.client.from('interviews').select('interview_id').eq('application_id', applicationId).in('status', ['Scheduled', 'Rescheduled']);
+                if (id) conflictQuery = conflictQuery.neq('interview_id', id);
+                const { data: existing, error: existingError } = await conflictQuery.limit(1);
+                if (existingError) throw existingError;
+                if (existing?.length && ['Scheduled', 'Rescheduled'].includes(String(data.get('status')))) throw new Error('This application already has a scheduled interview. Edit or cancel that interview first.');
             }
 
             const interviewer = state.profile.role === 'Interviewer'
@@ -222,6 +222,11 @@ window.RMSEvaluationActions = function (dependencies) {
                 interviewer,
                 score: totalScore,
                 result: interviewResult === 'Pending' ? null : interviewResult,
+                communication_score: enteredScores.find(item => item.criterion.key === 'communication')?.score ?? null,
+                technical_knowledge_score: enteredScores.find(item => item.criterion.key === 'technical')?.score ?? null,
+                problem_solving_score: enteredScores.find(item => item.criterion.key === 'problem_solving')?.score ?? null,
+                teamwork_score: enteredScores.find(item => item.criterion.key === 'teamwork')?.score ?? null,
+                professionalism_score: enteredScores.find(item => item.criterion.key === 'professionalism')?.score ?? null,
                 status: data.get('status'),
                 remarks: String(data.get('remarks') || '').trim() || null,
                 updated_at: new Date().toISOString()

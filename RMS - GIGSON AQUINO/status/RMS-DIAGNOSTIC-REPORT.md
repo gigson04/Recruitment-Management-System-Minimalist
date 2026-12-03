@@ -2,13 +2,13 @@
 
 **Release target:** `RMS-Production-Release` single-page app  
 **Design:** bryl-minimal monochrome interface  
-**Date:** 18 October 2026
+**Date:** 3 December 2026
 
-**Release note (16 November 2026):** The local demo adapter described below has been removed from the presentation build. Its browser tests are historical and do not verify the live Supabase integration.
+**Release note (3 December 2026):** The local fictional demo is available again for presentation and role walkthroughs. It is in-memory only and is not connected to Supabase. The role-policy migration is prepared but has not been applied to the live project.
 
 ## Summary
 
-The UI and recruitment actions have been exercised in Chromium with the app disconnected from Supabase and using its clearly labeled local demo adapter. All eight role workspaces rendered without JavaScript exceptions in the smoke test. CRUD/workflow interactions were exercised using fake records. This does **not** prove the real Supabase database, authentication, or RLS will work unchanged; those need a real test account and a database environment.
+The existing Chromium workflow report below is historical. Current source checks on 3 December 2026 verified JavaScript syntax and exercised the demo adapter's role restrictions, aggregate Management report, and candidate-selection-to-hiring RPC flow in Node. This does **not** prove the real Supabase database, authentication, or RLS will work unchanged; those still need a staging project and live test accounts.
 
 ## Fixes made in this build
 
@@ -20,7 +20,10 @@ The UI and recruitment actions have been exercised in Chromium with the app disc
 - Improved interview creation so the application picker identifies the applicant and job, rather than showing only an opaque UUID.
 - Changed job-posting, hiring, and upcoming-interview date calculations to use the local date. The additive migration normalizes legacy `Selected for Hiring`/uppercase selection labels to `Selected` so those records appear in the hiring queue.
 - Made demo dashboard counts label themselves as local demo counts rather than live database counts.
-- Aligned interview scheduling visibility with the HR Officer role and employee read policy with the Hiring Manager workspace.
+- Aligned the app's live and demo navigation to the supplied role matrix. HR Officer handles applicant records, applications, and screening; Recruiter handles postings, screening, and interviews; Interviewer handles assigned evaluations; Hiring Manager handles selection and decisions; Management sees aggregate reporting; Applicant sees their own account.
+- Added a reviewed role-policy migration that replaces old permissive policies, gives Management an aggregate-only report RPC, and moves selection/hiring status changes behind validated RPCs. It has not been executed against Supabase.
+- Restricted Interviewer forms to assigned evaluation fields and persist each rubric score. Recruiters retain scheduling controls.
+- Updated role guidance and Free plan backup/recovery steps. The app links to maintained Markdown role guides.
 - Aligned job employment-type choices and workflow status values with the legacy schema plus the included additive extension migration.
 - Added a weighted screening score form (Education 20, Experience 25, Technical Skills 30, Certifications 10, Resume Quality 15) and a live calculated total. Verified example: 18 + 22 + 27 + 8 + 13 = 88/100.
 - Added UI-side workflow guards so staff cannot newly set `Selected` without the candidate-selection action or newly set `Hired` without a hiring decision. `Screening` and `Interview` statuses require corresponding records.
@@ -49,12 +52,15 @@ The UI and recruitment actions have been exercised in Chromium with the app disc
 | Theme / navigation | Theme control, mobile menu/overlay, sign-out from demo, auth-form navigation, and demo reset tested |
 | SQL migration | Reviewed as text; not executed by a PostgreSQL server here |
 | Real Supabase integration | Not live-tested from this environment |
+| Node demo access checks (3 December 2026) | Pass for HR Officer, Recruiter, Interviewer, Hiring Manager, Management, and Applicant; fake-data application selection and hiring flow passed |
+| JavaScript syntax (3 December 2026) | Pass for app, page views, demo client, interview module, and hiring module |
+| Role-policy migration / Management SQL RPC | Reviewed as text only; no PostgreSQL execution or live RLS verification |
 
 ## Remaining prerequisites for real use
 
-1. **Database migration:** Back up the existing database and review `sql/README.md`. Test `sql/existing-project-extension.sql` and `sql/applicant-self-registration.sql` against a staging copy of the current schema first. The standalone alternate schema is not used and must not be run on the existing database.
+1. **Database migration:** Use the Free plan CLI backup procedure in `manuals/BACKUP-RECOVERY.md`, then review `sql/README.md`. Confirm the real schema and test `sql/existing-project-extension.sql`, `sql/applicant-self-registration.sql`, and `sql/role-access-alignment.sql` against a staging copy first. The role migration replaces existing RLS policies on its named tables. The standalone alternate schema is not used and must not be run on the existing database.
 2. **Live Auth:** Test signup, email confirmation, login, password reset, recovery redirects, inactive account handling, and sign-out in the actual Supabase project.
-3. **RLS:** Sign in with separate accounts for all eight roles and test both allowed and disallowed operations. Browser navigation is not a security boundary; policies must protect each table.
+3. **RLS:** Sign in with separate accounts for each role and test both allowed and denied API operations. Browser navigation is not a security boundary; policies must protect each table.
 4. **Workflow verification:** Test job → applicant → application → screening → interview → selection → hiring → employee conversion with actual records.
 5. **Resume storage:** Uploading a file is not implemented; this version accepts a URL/reference only. Use private storage and signed links for real resumes.
 6. **Backup/recovery:** Follow the manual and perform an actual restore drill before calling the app production-ready.

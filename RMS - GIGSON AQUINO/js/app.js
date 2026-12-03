@@ -2,7 +2,7 @@
     'use strict';
     const $ = (s, root = document) => root.querySelector(s);
     const $$ = (s, root = document) => [...root.querySelectorAll(s)];
-    const state = { client: null, user: null, profile: null, pendingSignup: false, page: document.body.dataset.page || 'dashboard', jobs: [], applications: [], profiles: [], applicants: [], currentRows: [], pageCache: {}, theme: 'system' };
+    const state = { client: null, user: null, profile: null, pendingSignup: false, demo: false, page: document.body.dataset.page || 'dashboard', jobs: [], applications: [], profiles: [], applicants: [], currentRows: [], pageCache: {}, theme: 'system' };
     let profileLoad = null;
     let activeAppViewKey = null;
     let tutorialActive = false;
@@ -17,14 +17,15 @@
     const roles = ['Administrator', 'HR Staff', 'HR Officer', 'Recruiter', 'Interviewer', 'Hiring Manager', 'Management', 'Applicant'];
     const access = {
         Administrator: ['dashboard', 'jobs', 'applicants', 'applications', 'screening', 'interviews', 'hiring', 'employees', 'users', 'reports', 'manuals'],
-        'HR Staff': ['dashboard', 'jobs', 'applicants', 'applications', 'screening', 'interviews', 'hiring', 'employees', 'reports', 'manuals'],
-        'HR Officer': ['dashboard', 'jobs', 'applicants', 'applications', 'screening', 'interviews', 'hiring', 'employees', 'reports', 'manuals'],
-        Recruiter: ['dashboard', 'jobs', 'applicants', 'applications', 'screening', 'interviews', 'reports', 'manuals'],
-        Interviewer: ['dashboard', 'interviews', 'manuals'],
-        'Hiring Manager': ['dashboard', 'applications', 'hiring', 'employees', 'reports', 'manuals'],
-        Management: ['dashboard', 'employees', 'reports', 'manuals'],
+        'HR Staff': ['applicants', 'applications', 'screening', 'manuals'],
+        'HR Officer': ['applicants', 'applications', 'screening', 'manuals'],
+        Recruiter: ['jobs', 'screening', 'interviews', 'manuals'],
+        Interviewer: ['interviews', 'manuals'],
+        'Hiring Manager': ['applications', 'hiring', 'manuals'],
+        Management: ['dashboard', 'reports', 'manuals'],
         Applicant: ['dashboard', 'jobs', 'my-profile', 'my-applications', 'manuals']
     };
+    const roleAccess = access;
     const titles = { dashboard: 'Dashboard', jobs: 'Job postings', applicants: 'Applicants', applications: 'Applications', screening: 'Screening', interviews: 'Interviews', hiring: 'Hiring decisions', employees: 'Employees', users: 'User management', reports: 'Reports', 'my-profile': 'My profile', 'my-applications': 'My applications', manuals: 'User guide' };
     const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const friendly = e => {
@@ -51,8 +52,8 @@
     } throw error; }).finally(() => { clearTimeout(timer); upstream?.removeEventListener('abort', abort); }); }
     function configured() { return window.RMS_CONFIG && /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(window.RMS_CONFIG.SUPABASE_URL) && window.RMS_CONFIG.SUPABASE_ANON_KEY && !window.RMS_CONFIG.SUPABASE_ANON_KEY.includes('YOUR_'); }
     function showAuth(mode = 'login', msg = '') { if (tutorialActive) closeTutorial(false); state.pageCache = {}; activeAppViewKey = null; $('#startupScreen').classList.add('hidden'); $('#authScreen').classList.remove('hidden'); $('#appShell').classList.add('hidden'); $('#loginForm').classList.toggle('hidden', mode !== 'login'); $('#registerForm').classList.toggle('hidden', mode !== 'register'); $('#resetForm').classList.toggle('hidden', mode !== 'reset'); $('#updatePasswordForm').classList.toggle('hidden', mode !== 'update'); $('#authTitle').textContent = mode === 'register' ? 'Create account' : mode === 'reset' ? 'Reset password' : mode === 'update' ? 'Choose a new password' : 'Sign in'; $('#authSubtitle').textContent = mode === 'register' ? 'Create an applicant account to apply for open positions.' : mode === 'reset' ? 'We will email you a secure password reset link.' : mode === 'update' ? 'Choose a new password for your account.' : 'Sign in to continue to your workspace.'; $('#backToLogin').classList.toggle('hidden', mode === 'login'); $$('[data-auth-mode="register"],[data-auth-mode="reset"]').forEach(b => b.classList.toggle('hidden', mode !== 'login')); message($('#authMessage'), msg); }
-    function nav() { const list = (access[state.profile.role] || []); $('#navigation').innerHTML = list.map(key => `<a class="nav-button ${state.page === key ? 'active' : ''}" href="#${esc(key)}" data-page="${esc(key)}">${esc(titles[key] || key)}</a>`).join(''); }
-    function showApp() { const viewKey = `${state.user?.id || ''}:${state.profile?.role || ''}:${state.page}`; const shouldRender = activeAppViewKey !== viewKey; $('#startupScreen').classList.add('hidden'); $('#authScreen').classList.add('hidden'); $('#appShell').classList.remove('hidden'); $('#sidebarName').textContent = state.profile.full_name || state.user.email; $('#sidebarRole').textContent = state.profile.role; $('#userChip').textContent = state.profile.role; nav(); if (shouldRender) renderPage(); updateConnectionBanner(); }
+    function nav() { const list = (roleAccess[state.profile.role] || []); $('#navigation').innerHTML = list.map(key => `<a class="nav-button ${state.page === key ? 'active' : ''}" href="#${esc(key)}" data-page="${esc(key)}">${esc(titles[key] || key)}</a>`).join(''); }
+    function showApp() { const viewKey = `${state.user?.id || ''}:${state.profile?.role || ''}:${state.page}`; const shouldRender = activeAppViewKey !== viewKey; $('#startupScreen').classList.add('hidden'); $('#authScreen').classList.add('hidden'); $('#appShell').classList.remove('hidden'); $('#sidebarName').textContent = state.profile.full_name || state.user.email; $('#sidebarRole').textContent = state.demo ? 'Demo account' : state.profile.role; $('#userChip').textContent = state.demo ? `DEMO · ${state.profile.role}` : state.profile.role; $('#signOutButton').textContent = state.demo ? '↪ Exit demo' : '↪ Sign out'; const switcher = $('#demoAccountSelect'); if (switcher) { switcher.classList.toggle('hidden', !state.demo); switcher.value = state.demo ? state.profile.role : ''; } $('#demoBanner')?.remove(); nav(); if (shouldRender) renderPage(); updateConnectionBanner(); }
     function tutorialStorageKey() { const identity = state.user?.id; return identity ? `rms-tutorial-seen-v1:${identity}` : ''; }
     function tutorialPlan() {
         const role = state.profile?.role || 'Applicant';
@@ -163,7 +164,7 @@
         }
         if (state.user?.id !== userId)
             return;
-        const allowed = access[state.profile.role] || [];
+        const allowed = roleAccess[state.profile.role] || [];
         const requested = location.hash.slice(1) || document.body.dataset.page || 'dashboard';
         if (allowed.includes(requested))
             state.page = requested;
@@ -181,7 +182,7 @@
         if (sameUser || !state.user)
             showAuth('login', friendly(e));
     } }
-    const pageViews = window.RMSPageViews({ state, $, access, titles, esc, toast, renderPage, field, openDialog });
+    const pageViews = window.RMSPageViews({ state, $, access: roleAccess, titles, esc, toast, renderPage, field, openDialog });
     const { pageHead, count, localDate, fetchJobs, applicationContext, table, jobRows,
         renderDashboard, renderJobs, renderApplicants, openApplicant, renderMyProfile,
         saveMyProfile, renderApplications, renderScreening, renderInterviews,
@@ -310,8 +311,11 @@
         }
         if (a === 'new-interview')
             return openInterview();
-        if (a === 'edit-interview')
-            return openInterview(id, btn.dataset.application, btn.dataset.scheduled, btn.dataset.score, btn.dataset.result, btn.dataset.status, btn.dataset.remarks, btn.dataset.interviewer);
+        if (a === 'edit-interview') {
+            let rubric = {};
+            try { rubric = JSON.parse(btn.dataset.rubric || '{}'); } catch { rubric = {}; }
+            return openInterview(id, btn.dataset.application, btn.dataset.scheduled, btn.dataset.score, btn.dataset.result, btn.dataset.status, btn.dataset.remarks, btn.dataset.interviewer, rubric);
+        }
         if (a === 'new-hiring')
             return openHiring();
         if (a === 'convert-employee')
@@ -382,7 +386,7 @@
     } if (tutorialActive && !e.target.closest('#tutorialCard')) closeTutorial(); const navLink = e.target.closest('[data-page]'); if (navLink) {
         e.preventDefault();
         const next = navLink.dataset.page;
-        if (!(access[state.profile?.role] || []).includes(next))
+        if (!(roleAccess[state.profile?.role] || []).includes(next))
             return toast('Your role cannot access that page.');
         $('#sidebar').classList.remove('open');
         $('#mobileOverlay').classList.remove('show');
@@ -506,7 +510,7 @@
     catch (err) {
         message($('#authMessage'), friendly(err), true);
     } });
-    $('#signOutButton').addEventListener('click', async () => { const { error } = await state.client.auth.signOut(); if (error)
+    $('#signOutButton').addEventListener('click', async () => { if (state.demo) { location.reload(); return; } const { error } = await state.client.auth.signOut(); if (error)
         toast(friendly(error));
     else {
         state.user = null;
@@ -516,6 +520,7 @@
     $('#menuButton').addEventListener('click', () => { const open = $('#sidebar').classList.toggle('open'); $('#mobileOverlay').classList.toggle('show', open); $('#menuButton').setAttribute('aria-expanded', String(open)); });
     $('#mobileOverlay').addEventListener('click', () => { $('#sidebar').classList.remove('open'); $('#mobileOverlay').classList.remove('show'); $('#menuButton').setAttribute('aria-expanded', 'false'); });
     $('#themeButton').addEventListener('click', () => { const root = document.documentElement; const current = root.dataset.theme; const next = current === 'light' ? 'dark' : current === 'dark' ? 'system' : 'light'; root.dataset.theme = next; localStorage.setItem('rms-theme', next); toast(`Theme: ${next}`); });
+    $('#demoAccountSelect')?.addEventListener('change', e => { const role = e.currentTarget.value; if (!state.demo) return; const account = window.RMSDemo.accounts[role]; if (!account) return; state.user = { id: account.id, email: account.email }; state.profile = { ...account }; state.client.setAccount(account); state.page = (roleAccess[role] || ['dashboard'])[0]; activeAppViewKey = null; history.replaceState(null, '', `#${state.page}`); showApp(); });
     $('#recordDialog').addEventListener('click', (e) => { if (e.target.closest('[data-dialog-close]')) {
         state.dialogSave = null;
         $('#recordDialog').close();
@@ -555,6 +560,7 @@
     updateConnectionBanner();
     async function registerOfflineWorker() { if (!('serviceWorker' in navigator) || !window.isSecureContext) return; try { await navigator.serviceWorker.register('./sw.js'); await navigator.serviceWorker.ready; } catch (error) { console.warn('RMS offline support could not start in this browser.', error); } }
     function clearOfflineReads(userId) { if (!userId || !('serviceWorker' in navigator)) return; const send = worker => worker?.postMessage({ type: 'CLEAR_USER_READS', userId }); if (navigator.serviceWorker.controller) send(navigator.serviceWorker.controller); else navigator.serviceWorker.ready.then(registration => send(registration.active)).catch(() => {}); }
+    $('#demoButton')?.addEventListener('click', () => { state.demo = true; state.client = window.RMSDemo.createClient(); const account = window.RMSDemo.accounts.Administrator; state.user = { id: account.id, email: account.email }; state.profile = { ...account }; state.client.setAccount(account); state.page = 'dashboard'; activeAppViewKey = null; showApp(); });
     async function boot() { const saved = localStorage.getItem('rms-theme'); if (['light', 'dark', 'system'].includes(saved))
         document.documentElement.dataset.theme = saved;
     else
@@ -571,7 +577,7 @@
     } state.client = window.supabase.createClient(window.RMS_CONFIG.SUPABASE_URL, window.RMS_CONFIG.SUPABASE_ANON_KEY, { auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: true }, global: { fetch: authFetch } }); const hash = location.hash.slice(1); if (new URLSearchParams(location.search).get('mode') === 'reset' || hash.includes('type=recovery')) {
         showAuth('update', 'Enter a new password for your account.');
     }
-    else if (access[state.profile?.role]?.includes(document.body.dataset.page || hash))
+    else if (roleAccess[state.profile?.role]?.includes(document.body.dataset.page || hash))
         state.page = document.body.dataset.page || hash; state.client.auth.onAuthStateChange((event, session) => { if (event === 'SIGNED_OUT') { clearOfflineReads(state.user?.id); state.user = null; state.profile = null; state.pageCache = {}; activeAppViewKey = null; } if ((new URLSearchParams(location.search).get('mode') === 'reset' || location.hash.includes('type=recovery')) && (event === 'PASSWORD_RECOVERY' || event === 'SIGNED_IN')) {
         showAuth('update', 'Enter a new password for your account.');
         return;

@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/app.css?v=manual-redesign-2026-10-29">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3" defer></script>
-  <script src="js/config.js?v=automatic-grading-2026-10-18" defer></script><script src="js/page-views.js?v=page-views-module-fix-2026-11-16" defer></script><script src="js/labs/lab-03-09-jobs-applications.js" defer></script><script src="js/labs/lab-10-15-screening-interviews.js" defer></script><script src="js/labs/lab-16-18-hiring-employees.js" defer></script><script src="js/record-actions.js?v=lab-workflow-modules-2026-10-29" defer></script><script src="js/app.js?v=final-presentation-2026-11-16" defer></script>
+  <script src="js/config.js?v=automatic-grading-2026-10-18" defer></script><script src="js/page-views.js?v=role-alignment-2026-12-03" defer></script><script src="js/labs/lab-03-09-jobs-applications.js" defer></script><script src="js/labs/lab-10-15-screening-interviews.js" defer></script><script src="js/labs/lab-16-18-hiring-employees.js" defer></script><script src="js/record-actions.js?v=lab-workflow-modules-2026-10-29" defer></script><script src="js/demo-client.js?v=role-alignment-2026-12-03" defer></script><script src="js/app.js?v=role-alignment-2026-12-03" defer></script>
 </head>
 <body data-page="jobs">
   <main id="startupScreen" class="startup-screen" role="status" aria-live="polite" aria-busy="true">
@@ -30,6 +30,8 @@
         <label for="loginPassword">Password<input id="loginPassword" name="password" type="password" autocomplete="current-password" required minlength="8" maxlength="128"></label>
         <button class="button primary" type="submit">Sign in</button>
       </form>
+      <button class="button secondary" id="demoButton" type="button" style="width:100%;margin-top:12px">Try role-based demo</button>
+      <p class="muted" style="text-align:center;font-size:12px">Use fictional demo accounts to view each role’s permitted pages and actions.</p>
       <form id="registerForm" class="stack hidden">
         <label>Full name<input id="registerName" type="text" autocomplete="name" required minlength="2" maxlength="100"></label>
         <label>Email<input id="registerEmail" type="email" autocomplete="email" required maxlength="254"></label>
@@ -56,7 +58,7 @@
       <div class="sidebar-bottom"><span class="micro">SIGNED IN AS</span><b id="sidebarName">Account</b><span class="muted" id="sidebarRole">Role</span><button id="signOutButton" class="nav-button">↪ Sign out</button></div>
     </aside>
     <div id="mobileOverlay" class="mobile-overlay"></div>
-    <main class="main-area"><header class="topbar"><button id="menuButton" class="icon-button" aria-label="Open navigation" aria-expanded="false">☰</button><div class="topbar-actions"><button id="themeButton" class="icon-button" aria-label="Cycle color theme">◐</button><span class="user-chip" id="userChip">Account</span>
+    <main class="main-area"><header class="topbar"><button id="menuButton" class="icon-button" aria-label="Open navigation" aria-expanded="false">☰</button><div class="topbar-actions"><select id="demoAccountSelect" class="demo-account-select hidden" aria-label="Demo role"><option value="Administrator">Administrator</option><option value="HR Officer">HR Officer</option><option value="Recruiter">Recruiter</option><option value="Interviewer">Interviewer</option><option value="Hiring Manager">Hiring Manager</option><option value="Management">Management</option><option value="Applicant">Applicant</option></select><button id="themeButton" class="icon-button" aria-label="Cycle color theme">◐</button><span class="user-chip" id="userChip">Account</span>
       </div></header>
       <section class="page-content"><div id="pageRoot" aria-live="polite"></div></section>
 

@@ -46,15 +46,23 @@ The additive SQL migration now adds database triggers for application stage orde
 
 ## Role-based security tests
 
-Create separate accounts for Administrator, HR Staff, Recruiter, Interviewer, Hiring Manager, Management, Applicant A, and Applicant B.
+Create separate accounts for Administrator, HR Officer, Recruiter, Interviewer, Hiring Manager, Management, Applicant A, and Applicant B. `HR Staff` is a legacy role alias for HR Officer.
 
 - Applicant A must not read/update Applicant B's profile or application by changing IDs.
-- Interviewer must not edit job postings, user roles, or hiring decisions and should see only assigned interview records.
-- Recruiter must not manage user roles or make hiring decisions unless the organization's approved role matrix explicitly allows it.
-- Hiring Manager must not edit job postings or user roles.
-- Management should have read-only reporting access.
+- HR Officer may read/update applicant records, applications, and screenings; cannot manage job postings, interviews, hiring decisions, employee records, or user accounts.
+- Recruiter may manage job postings, screening, and interviews; cannot manage user roles or make hiring decisions.
+- Interviewer may evaluate assigned interviews only; cannot change interview assignment/schedule, job postings, applicant profiles, user roles, or hiring decisions.
+- Hiring Manager may review applications and make validated hiring decisions; cannot directly edit applicant profiles, screening/interview records, job postings, employees, or user roles.
+- Management may call aggregate dashboard/report functions only; direct applicant and application table reads must be denied.
+- Applicant A must not read/update Applicant B's profile or application by changing IDs, or apply to a closed/expired posting.
 - Inactive accounts must be denied access.
 - Repeat each critical test through direct Supabase REST/API requests, not just the UI.
+
+## Backup and recovery checks
+
+- Take a manual Free plan export with Supabase CLI (`roles.sql`, `schema.sql`, and `data.sql`) and verify file sizes/checksums: Pending.
+- Restore to a separate staging project, re-create test Auth users, and compare RMS table counts: Pending.
+- Verify the project still works after restore and record recovery time: Pending.
 
 ## UAT form
 

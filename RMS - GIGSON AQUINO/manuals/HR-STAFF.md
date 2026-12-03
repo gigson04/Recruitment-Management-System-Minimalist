@@ -1,20 +1,16 @@
-# HR Staff Manual — Recruitment Management System
+# HR Officer Manual — Recruitment Management System
 
 **Creator:** Gigson Aquino
 
-## Purpose
-HR Staff coordinate recruitment records from application review through screening, interviews, and hiring decisions. Access is limited by the role and database policies.
+The legacy `HR Staff` database role follows these same permissions. HR Officers work with applicant profiles, applications, and screening. Recruiters manage job postings and interviews; Hiring Managers record hiring decisions.
 
-## Workflow
-1. **Job postings:** create or edit an approved vacancy. Verify requirements, deadline, location, and number of openings before setting it to Open.
-2. **Applications:** open Applications and review each submission. Use a consistent status and follow your organization's screening rules.
-3. **Screening:** create a screening record using the application ID, enter the five weighted criteria (20/25/30/10/15), review the automatic total and result out of 100, and add concise job-related remarks. The default qualifying score is 70 and can be changed in `js/config.js` to match organization policy. Do not include sensitive personal commentary.
-4. **Interviews:** schedule interviews, update completion status, and record evaluations promptly. Only authorized users should access interview notes. A new interview requires a Qualified screening result.
-5. **Hiring:** record decisions only after approval. Check the decision, offer amount, and start date before saving.
-6. **Reports:** use aggregate totals for authorized work. Keep exports private and delete local copies according to policy.
+## Applicant review and screening
 
-## Good practice
-- Enter accurate information and correct errors promptly.
-- Do not share resumes, contact details, scores, or interview notes through personal accounts.
-- Do not change account roles; ask an Administrator.
-- If access is denied, do not try to bypass it. Ask the Administrator to review your role.
+1. Open Applicants and Applications to review submissions and candidate details.
+2. Open Screening and score the five criteria (Education 20, Work Experience 25, Technical Skills 30, Certifications 10, Resume Quality 15). RMS calculates the total and result using the configured pass score.
+3. Add concise, factual remarks tied to the role. Update application screening status only when the corresponding screening record exists.
+4. Coordinate next steps with the Recruiter or Hiring Manager. HR Officers do not manage job postings, interviews, hiring decisions, or user accounts in the RMS role controls.
+
+## Data protection
+
+Use applicant information only for recruitment. Do not share resumes, contact details, scores, or notes outside approved channels. If access is denied, ask the Administrator to review your assigned role; do not try to bypass the restriction.

@@ -9,4 +9,6 @@
 - `APPLICANT.md` — registration, job search, applying, status tracking, and password reset.
 - `LAB-37-DEMONSTRATION.md` — required 17-step end-to-end demonstration sequence and stop conditions.
 
+`HR Staff` is retained as a legacy database role name and follows the HR Officer permissions. Management reports use aggregate results without applicant-level records. The printable role links in the app open the Markdown guides so the current role rules are reflected.
+
 These guides describe the included deployment candidate. Verify each procedure against your configured instance before distribution.

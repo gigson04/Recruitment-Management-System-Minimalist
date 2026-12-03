@@ -1,57 +1,42 @@
-# Database Backup and Recovery Procedure (Lab 33)
+# Supabase Free plan backup and recovery (Lab 33)
 
-Use a staging project first. Backups contain personal applicant information and must be stored securely.
+Supabase Free does not include automatic database backups. Keep a scheduled manual export outside this repository and perform a restore drill on a separate staging project. The export contains personal applicant information: encrypt it, restrict access, and apply your retention rules. See [Supabase's backup guide](https://supabase.com/docs/guides/platform/backups) and [Free plan backup FAQ](https://supabase.com/kb/faqs/platform/free-plan-backups).
 
-## Before backup
+## One-time setup
 
-1. Tell users the maintenance window if the system is already in use.
-2. Confirm the correct Supabase project and environment.
-3. Never paste a database password, connection string, or service-role key into source code or chat.
-4. Record the date, project/environment, operator, and backup destination in the lab log.
+1. Install the Supabase CLI and PostgreSQL client tools on the trusted computer that will hold the backup.
+2. In the Supabase Dashboard, copy the database connection string for the correct project. Use the direct connection if your network supports IPv6; otherwise use the session pooler. Keep the password private.
+3. Enter the connection string into a shell prompt in a password manager or secure environment variable. Never put it in a committed file, screenshot, or chat. The commands below assume `SUPABASE_DB_URL` is set in the current shell.
+4. Create an encrypted, access-controlled destination outside the project folder, such as an approved private cloud drive or encrypted external disk.
 
-## Option A — Supabase-managed backups
+## Take a manual backup
 
-1. Sign in to the Supabase Dashboard and open the correct project.
-2. Open **Database → Backups** (menu labels and availability may vary by plan).
-3. Review the latest successful backup and retention period.
-4. If the plan provides manual backup/download, create or download the backup using the Dashboard workflow.
-5. Store the backup in an access-controlled location. Do not place it in a public repository.
-6. Record the backup timestamp and verify the download/backup operation completed.
-
-## Option B — PostgreSQL command-line backup
-
-Use this only if your project provides a database connection string and you have PostgreSQL command-line tools installed. Obtain the connection string from the Supabase Dashboard; keep it private.
+Pause database writes where practical and record the project reference, timestamp, operator, and destination in the backup log. Run the following with the Supabase CLI:
 
 ```sh
-pg_dump "YOUR_PRIVATE_DATABASE_CONNECTION_STRING" --format=custom --file="rms-backup.dump"
+supabase db dump --remote="$SUPABASE_DB_URL" --role-only -f roles.sql
+supabase db dump --remote="$SUPABASE_DB_URL" -f schema.sql
+supabase db dump --remote="$SUPABASE_DB_URL" --data-only --use-copy -x "storage.buckets_vectors" -x "storage.vector_indexes" -f data.sql
 ```
 
-Do not commit `rms-backup.dump` or a connection string to Git. Confirm that the output file exists and has a plausible non-zero size.
+Store all three exports together in a dated, encrypted folder. Confirm each file exists and is non-empty, then record file sizes and SHA-256 checksums. Verify that the folder is not inside the Git repository. Do not treat browser cache, local storage, or the app's demo data as backups.
 
-## Restore drill (staging only)
+Supabase's CLI dump excludes managed schemas such as `auth` and `storage`. This RMS currently stores resume URLs/references rather than uploaded files, but any Storage objects must be backed up separately. Auth users, passwords, project settings, email templates, redirect URLs, secrets, and edge functions also need separate recovery procedures; passwords cannot be exported and should be reset or users re-invited after recovery.
 
-1. Create or select a separate staging database/project. Do not test recovery by overwriting production.
-2. Confirm the destination database is the intended restore target.
-3. Use the Supabase-supported restore workflow for the backup type you created, or use `pg_restore` only when the destination connection and backup format are compatible.
+## Restore drill (staging project only)
+
+Never test a restore against the live project. Create a separate staging Supabase project and verify the destination reference before running any restore command. Restore the roles, schema, then data exports:
 
 ```sh
-pg_restore --clean --if-exists --no-owner --dbname="YOUR_PRIVATE_STAGING_DATABASE_CONNECTION_STRING" "rms-backup.dump"
+psql "$STAGING_DB_URL" -v ON_ERROR_STOP=1 -f roles.sql
+psql "$STAGING_DB_URL" -v ON_ERROR_STOP=1 -f schema.sql
+psql "$STAGING_DB_URL" -v ON_ERROR_STOP=1 -f data.sql
 ```
 
-4. Verify that the expected tables exist: `users`, `job_postings`, `applicants`, `applications`, `screenings`, `interviews`, `hiring`, and `employees` (if the extension has been applied).
-5. Compare record counts and sample non-sensitive test records with the pre-backup log.
-6. Sign in with a staging account and verify job browsing, application tracking, screening, interview, hiring, employee conversion, and reports.
-7. Record the restore duration, errors, checks performed, and whether the recovery objective was met.
+Recreate or re-invite test Auth users in staging, reapply Auth configuration, and restore any Storage objects separately. Confirm the RMS tables and policies exist, compare record counts against the backup log, and sign in with fake accounts to check job browsing, application submission, screening, interview evaluation, hiring, reporting, and role restrictions. Record errors and elapsed recovery time. Keep production traffic on the original project until the staging restore is verified.
 
-## Recovery notes
+## Backup cadence and evidence
 
-- Restoring a database may not restore uploaded objects in Storage or external email delivery settings. Back those up using their own supported procedures.
-- After recovery, verify Auth redirect URLs, Row Level Security policies, grants, extensions, and environment configuration.
-- If restore verification fails, stop and investigate in staging. Do not switch production traffic to an unverified restore.
+Choose a cadence that matches how much data you can afford to re-enter (for a live class demo, make a backup before each presentation or data-changing session). Rotate old exports according to the project's data-retention rules. Record the backup date, method, destination, checksums, restore-drill date, result, and recovery time. Never attach the backup itself to a report or public repository.
 
-## Lab evidence to attach
-
-- Backup timestamp and method (do not include passwords or private connection strings).
-- Screenshot of backup success or secure file metadata.
-- Staging restore result and table/record verification.
-- Short reflection: what failed, how it was fixed, and the verified recovery time.
+CLI flags and project plan features can change; check the [Supabase CLI `db dump` reference](https://supabase.com/docs/reference/cli/global-flags) before the first export.

@@ -4,6 +4,19 @@
 
 begin;
 
+-- Shared role lookup used by the extension policies and applicant setup.
+-- The function owner can read the role row without recursing through users RLS.
+create or replace function public.current_user_role()
+returns text language sql stable security definer
+set search_path=public,pg_temp
+as $$
+  select u.role from public.users u
+  where u.user_id=auth.uid() and u.status='Active'
+  limit 1
+$$;
+revoke all on function public.current_user_role() from public;
+grant execute on function public.current_user_role() to authenticated;
+
 -- Applicant registration/profile fields used by the portal.
 alter table public.applicants add column if not exists skills text;
 alter table public.applicants add column if not exists updated_at timestamptz not null default now();

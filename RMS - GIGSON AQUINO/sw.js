@@ -1,6 +1,6 @@
 'use strict';
 
-const SHELL_CACHE = 'rms-shell-v3';
+const SHELL_CACHE = 'rms-shell-v4';
 const DATA_DB = 'rms-offline-cache-v1';
 const DATA_STORE = 'reads';
 const MAX_STALE_MS = 30 * 24 * 60 * 60 * 1000;
@@ -10,7 +10,7 @@ const SHELL_FILES = [
   'employees.html', 'users.html', 'reports.html', 'my-profile.html',
   'my-applications.html', 'manuals.html', 'favicon.svg', 'css/app.css',
   'js/config.js', 'js/page-views.js', 'js/record-actions.js',
-  'js/app.js', 'js/labs/lab-03-09-jobs-applications.js',
+  'js/demo-client.js', 'js/app.js', 'js/record-actions.js', 'js/labs/lab-03-09-jobs-applications.js',
   'js/labs/lab-10-15-screening-interviews.js',
   'js/labs/lab-16-18-hiring-employees.js'
 ];
