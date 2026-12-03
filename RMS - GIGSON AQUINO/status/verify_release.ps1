@@ -42,15 +42,30 @@ foreach ($document in @(@{ Name = 'status/TEST-PLAN.md'; Text = $plan }, @{ Name
 }
 
 $actions = (Get-ChildItem -LiteralPath (Join-Path $root 'js/labs') -Filter '*.js' -File | ForEach-Object { [System.IO.File]::ReadAllText($_.FullName) }) -join "`n"
+$selectionAction = [System.IO.File]::ReadAllText((Join-Path $root 'js/labs/lab-16-18-hiring-employees.js'))
 $views = [System.IO.File]::ReadAllText((Join-Path $root 'js/page-views.js'))
 $schema = [System.IO.File]::ReadAllText((Join-Path $root 'sql/existing-project-extension.sql'))
+$selectionSql = [System.IO.File]::ReadAllText((Join-Path $root 'sql/role-access-alignment.sql'))
 foreach ($status in @('Under Screening', 'Qualified', 'For Interview', 'Interviewed', 'Selected', 'Hired')) {
     Assert-Check ($actions.Contains($status)) "Workflow code is missing the manual status: $status"
     Assert-Check ($schema.Contains($status)) "Database extension does not accept the workflow status: $status"
 }
-foreach ($gate in @('Application validation passed', 'Only applicants who passed screening can be scheduled', 'must pass a completed interview before selection', 'selected applicants are ready for a hiring decision')) {
+foreach ($gate in @('Application validation passed', 'Only applicants who passed screening can be scheduled', 'selected applicants are ready for a hiring decision')) {
     Assert-Check ($actions.IndexOf($gate, [StringComparison]::OrdinalIgnoreCase) -ge 0) "Lab 37 workflow gate is missing: $gate"
 }
+$selectionFunctionMatch = [regex]::Match($selectionSql, '(?is)create\s+or\s+replace\s+function\s+public\.rms_select_candidate\b.*?end\s+\$\$;')
+$selectionFunction = $selectionFunctionMatch.Value
+Assert-Check ($selectionAction.Contains("state.client.rpc('rms_select_candidate'")) 'Candidate selection handler must call rms_select_candidate'
+Assert-Check $selectionFunctionMatch.Success 'SQL definition of rms_select_candidate is missing'
+Assert-Check ($selectionFunction -match "(?is)v_screen\s+is\s+distinct\s+from\s+'Qualified'") 'Candidate selection SQL must require a Qualified screening'
+Assert-Check ($selectionFunction -match "(?is)where\s+application_id\s*=\s*p_application_id\s+and\s+status\s*=\s*'Completed'\s+and\s+result\s*=\s*'Passed'") 'Candidate selection SQL must require a Completed interview with a Passed result'
+Assert-Check (($selectionFunction -match "(?is)v_status\s*=\s*'For Interview'\s+or\s+v_status\s*=\s*'Interview'") -and ($selectionFunction -match "(?is)v_status\s+is\s+distinct\s+from\s+'Interviewed'")) 'Candidate selection SQL must require an eligible application stage'
+Assert-Check ($selectionFunction -match "(?is)update\s+public\.applications\s+set\s+status\s*=\s*'Selected'") 'Candidate selection SQL must advance the application to Selected'
+$workflowFunctionMatch = [regex]::Match($schema, '(?is)create\s+or\s+replace\s+function\s+public\.enforce_application_workflow_order\b.*?end\s*;\s*\$\$;')
+$workflowFunction = $workflowFunctionMatch.Value
+Assert-Check $workflowFunctionMatch.Success 'Application workflow-order function is missing'
+Assert-Check ($workflowFunction -match "(?is)elsif\s+new\.status\s*=\s*'Selected'\s+then\s+if\s+old\.status\s*<>\s*'Interviewed'\s+or\s+latest_screening_result\s+is\s+distinct\s+from\s+'Qualified'\s+or\s+not\s+has_passed_interview") 'Application status trigger must protect the Selected transition'
+Assert-Check ($schema -match '(?is)create\s+trigger\s+trg_enforce_application_status_order\s+before\s+update\s+of\s+status\s+on\s+public\.applications\s+for\s+each\s+row\s+execute\s+function\s+public\.enforce_application_workflow_order\(\)') 'Application status-order trigger must be installed'
 foreach ($feature in @('jobDepartmentFilter', 'jobTypeFilter', 'jobStatusFilter', 'Average time-to-hire', 'Job posting and vacancy report', 'Applicants by position', 'Qualified applicants', 'Rejected applicants', 'Hired applicants', 'Applicants per job', 'Screening results', 'Interview results', 'Hires by month', 'There are no confirmed Hired decisions to convert')) {
     Assert-Check ($views.IndexOf($feature, [StringComparison]::OrdinalIgnoreCase) -ge 0) "Workflow report or filter is missing: $feature"
 }
