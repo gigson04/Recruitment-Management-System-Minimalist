@@ -115,11 +115,28 @@ window.RMSEvaluationActions = function (dependencies) {
 
     async function openInterview(id, appId, scheduled = '', score = '', result = 'Pending', status = 'Scheduled', remarks = '', currentInterviewer = '', savedScores = {}) {
         const apps = await applicationContext();
-        const choices = apps.map(a => ({
+        let eligibleApps = apps;
+        if (!id && state.profile.role !== 'Interviewer') {
+            const [{ data: screenings, error: screeningError }, { data: interviews, error: interviewError }] = await Promise.all([
+                state.client.from('screenings').select('application_id,result,created_at').order('created_at', { ascending: false }),
+                state.client.from('interviews').select('application_id,status')
+            ]);
+            if (screeningError) throw screeningError;
+            if (interviewError) throw interviewError;
+            const latestResult = new Map();
+            for (const screening of screenings || []) {
+                if (!latestResult.has(screening.application_id)) latestResult.set(screening.application_id, screening.result);
+            }
+            const alreadyScheduled = new Set((interviews || [])
+                .filter(interview => ['Scheduled', 'Rescheduled'].includes(interview.status))
+                .map(interview => interview.application_id));
+            eligibleApps = apps.filter(application => latestResult.get(application.id) === 'Qualified' && !alreadyScheduled.has(application.id));
+        }
+        const choices = eligibleApps.map(a => ({
             value: a.id || a.application_id,
             label: [a.rms_profiles?.full_name || 'Applicant', a.rms_job_postings?.title || 'Position', a.id || a.application_id].join(' - ')
         }));
-        if (!choices.length) throw new Error('Create an application before scheduling an interview.');
+        if (!choices.length) throw new Error(id ? 'The application for this interview could not be found.' : 'No qualified, unscheduled applications are available.');
 
         let interviewerField = '';
         if (state.profile.role !== 'Interviewer') {
